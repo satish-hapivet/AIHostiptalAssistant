@@ -61,7 +61,7 @@ const cards = {
 export const STRINGS = {
   en: {
     locale: 'en-US',
-    hospital: 'City General Hospital',
+    hospital: 'NIMS Multi-Speciality Hospital',
     welcomeTitle: 'Hello — how can I help?',
     welcomeSub: 'Tap any option below or press the mic to speak.',
     tapMic: 'Tap to speak',
@@ -95,7 +95,7 @@ export const STRINGS = {
   },
   te: {
     locale: 'te-IN',
-    hospital: 'సిటీ జనరల్ హాస్పిటల్',
+    hospital: 'NIMS మల్టీ స్పెషాలిటీ హాస్పిటల్',
     welcomeTitle: 'నమస్కారం — నేను ఎలా సహాయం చేయగలను?',
     welcomeSub: 'క్రింద ఏదైనా ఎంపికను నొక్కండి లేదా మాట్లాడటానికి మైక్ నొక్కండి.',
     tapMic: 'మాట్లాడటానికి నొక్కండి',
@@ -129,7 +129,7 @@ export const STRINGS = {
   },
   hi: {
     locale: 'hi-IN',
-    hospital: 'सिटी जनरल अस्पताल',
+    hospital: 'NIMS मल्टी-स्पेशलिटी हॉस्पिटल',
     welcomeTitle: 'नमस्ते — मैं आपकी कैसे मदद करूँ?',
     welcomeSub: 'नीचे कोई विकल्प चुनें या माइक दबाकर बोलें।',
     tapMic: 'बोलने के लिए दबाएँ',
@@ -163,7 +163,7 @@ export const STRINGS = {
   },
   ta: {
     locale: 'ta-IN',
-    hospital: 'சிட்டி ஜெனரல் மருத்துவமனை',
+    hospital: 'NIMS மல்டி ஸ்பெஷாலிட்டி மருத்துவமனை',
     welcomeTitle: 'வணக்கம் — எப்படி உதவ முடியும்?',
     welcomeSub: 'கீழே ஒரு விருப்பத்தை தேர்ந்தெடுக்கவும் அல்லது மைக் அழுத்தி பேசவும்.',
     tapMic: 'பேச அழுத்தவும்',

@@ -1,12 +1,10 @@
-// Thin client around the FastAPI backend. Vite proxies /api → :8000 in dev.
-
-const KIOSK_ID = 'kiosk-lobby-01';
+// Thin client around the FastAPI backend. Vite proxies /api → :8001 in dev.
 
 async function postJSON(path, body) {
   const res = await fetch(path, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ kiosk_id: KIOSK_ID, ...body }),
+    body: JSON.stringify(body),
   });
   if (!res.ok) throw new Error(`${path} → ${res.status}`);
   return res.json();
@@ -29,6 +27,18 @@ export async function fetchHealth() {
     const res = await fetch('/api/health');
     if (!res.ok) return null;
     return res.json();
+  } catch {
+    return null;
+  }
+}
+
+export async function fetchHospitalName() {
+  try {
+    const res = await fetch('/api/hospital-info?category=general');
+    if (!res.ok) return null;
+    const rows = await res.json();
+    const row = rows.find((r) => r.info_key === 'name');
+    return row?.info_value ?? null;
   } catch {
     return null;
   }

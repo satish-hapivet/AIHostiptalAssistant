@@ -374,7 +374,7 @@ The screen always shows context-aware tappable cards alongside the avatar.
 | **Text-to-Speech** | OpenAI TTS / ElevenLabs / Azure Neural Voices (multilingual) |
 | **Realtime upgrade (V2)** | OpenAI GPT-4o Realtime API for end-to-end S2S |
 | **Backend** | Node.js / Python microservices (FastAPI) |
-| **Database** | SQLite (MVP, vectorless FTS5 keyword search) → PostgreSQL + vector DB at scale |
+| **Database** | SQLite (MVP, vectorless FTS5 keyword search) → PostgreSQL + vector DB at scale |f
 | **Mapping** | Custom indoor map renderer (SVG-based) with route overlay |
 | **Real-time sync** | WebSocket for voice + avatar + text + option-card sync |
 | **Analytics** | Self-hosted Grafana / cloud dashboard |

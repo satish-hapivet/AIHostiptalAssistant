@@ -3,3 +3,5 @@ uvicorn[standard]>=0.32
 pydantic>=2.10
 python-dotenv>=1.0
 openai>=1.40
+sqlalchemy>=2.0
+psycopg2-binary>=2.9

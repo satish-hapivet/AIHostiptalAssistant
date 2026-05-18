@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { LANGUAGES, STRINGS } from './i18n.js';
-import { sendIntent, sendCard, sendStaffAlert, fetchHealth } from './api.js';
+import { sendIntent, sendCard, sendStaffAlert, fetchHealth, fetchHospitalName } from './api.js';
 import { useVoice } from './hooks/useVoice.js';
 import Transcript from './components/Transcript.jsx';
 import { HomeCards, ContextCards } from './components/QuickCards.jsx';
@@ -23,6 +23,7 @@ export default function App() {
   const [error, setError] = useState(null);
   const [engine, setEngine] = useState(null);
   const [aiEnabled, setAiEnabled] = useState(false);
+  const [hospitalName, setHospitalName] = useState('');
   const [primed, setPrimed] = useState(false);    // first user gesture happened
   const lastReplyRef = useRef('');
   const idleTimerRef = useRef(null);
@@ -33,6 +34,7 @@ export default function App() {
 
   useEffect(() => {
     fetchHealth().then((h) => setAiEnabled(Boolean(h?.ai_enabled))).catch(() => {});
+    fetchHospitalName().then((name) => { if (name) setHospitalName(name); }).catch(() => {});
   }, []);
 
   // Voice hook — listens continuously after the first interaction.
@@ -215,7 +217,7 @@ export default function App() {
       <header className="topbar">
         <div className="topbar__brand">
           <span className="topbar__logo" aria-hidden>＋</span>
-          <span className="topbar__name">{t.hospital}</span>
+          <span className="topbar__name">{hospitalName || t.hospital}</span>
           {engine && (
             <span className={`engine-badge engine-badge--${engine === 'gpt-4o' ? 'ai' : 'rules'}`}>
               {engine === 'gpt-4o' ? t.aiBadge : t.rulesBadge}

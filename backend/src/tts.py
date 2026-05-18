@@ -22,7 +22,20 @@ _API_KEY = os.environ.get("OPENAI_API_KEY", "").strip()
 _MODEL = os.environ.get("OPENAI_TTS_MODEL", "tts-1")
 _VOICE = os.environ.get("OPENAI_TTS_VOICE", "nova")  # warm female default
 
-_client = OpenAI(api_key=_API_KEY) if (OpenAI and _API_KEY) else None
+# Reject Anthropic keys — same guard as ai.py
+_is_valid_openai_key = (
+    bool(_API_KEY)
+    and _API_KEY.startswith("sk-")
+    and not _API_KEY.startswith("sk-ant-")
+)
+
+_client = OpenAI(api_key=_API_KEY) if (OpenAI and _is_valid_openai_key) else None
+
+if _API_KEY and not _is_valid_openai_key:
+    log.warning(
+        "OPENAI_API_KEY is not a valid OpenAI key — TTS disabled. "
+        "Browser speechSynthesis will be used instead."
+    )
 
 
 def is_enabled() -> bool:
