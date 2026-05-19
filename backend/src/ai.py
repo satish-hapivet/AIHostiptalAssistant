@@ -135,6 +135,32 @@ TOOLS: list[dict] = [
     {
         "type": "function",
         "function": {
+            "name": "find_nurses",
+            "description": "Search for nurses by name, department, ward, or shift (Day/Night). Returns nurse details including qualification, ward assignment, and shift.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "nurse_name": {
+                        "type": "string",
+                        "description": "Nurse name or partial name. Empty string for all nurses.",
+                    },
+                    "shift": {
+                        "type": "string",
+                        "enum": ["Day", "Night", ""],
+                        "description": "Filter by shift: 'Day', 'Night', or empty for both.",
+                    },
+                    "department_name": {
+                        "type": "string",
+                        "description": "Department name to filter by. Empty string for all departments.",
+                    },
+                },
+                "required": [],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
             "name": "search_patient_appointments",
             "description": "Search appointment records by patient name, status, or date. Returns full patient info joined with doctor and appointment details from the database.",
             "parameters": {
@@ -263,6 +289,33 @@ def _tool_find_doctors(args: dict, lang: str) -> dict:
                 "consultation_fee": d["consultation_fee"],
             }
             for d in docs
+        ],
+    }
+
+
+def _tool_find_nurses(args: dict, lang: str) -> dict:
+    nurse_name = (args.get("nurse_name") or "").strip() or None
+    shift = (args.get("shift") or "").strip() or None
+    dept_name = (args.get("department_name") or "").strip()
+
+    nurses = repository.get_nurses(nurse_name=nurse_name, shift=shift)
+    if dept_name:
+        nurses = [n for n in nurses if dept_name.lower() in n["department_name"].lower()]
+
+    return {
+        "ok": True,
+        "total": len(nurses),
+        "nurses": [
+            {
+                "nurse_id": n["nurse_id"],
+                "name": n["name"],
+                "qualification": n["qualification"],
+                "department_name": n["department_name"],
+                "ward_name": n["ward_name"],
+                "shift": n["shift"],
+                "phone_ext": n["phone_ext"],
+            }
+            for n in nurses
         ],
     }
 
@@ -433,6 +486,19 @@ def _build_db_context() -> str:
         log.warning("_build_db_context doctors failed: %s", e)
 
     try:
+        # ── Nurses ──────────────────────────────────────────────────────────
+        nurses = repository.get_nurses()
+        if nurses:
+            lines.append("\n## Nursing Staff")
+            for n in nurses:
+                lines.append(
+                    f"  - {n['name']} ({n['qualification']}): {n['ward_name']},"
+                    f" {n['department_name']}, {n['shift']} shift"
+                )
+    except Exception as e:
+        log.warning("_build_db_context nurses failed: %s", e)
+
+    try:
         # ── Wards / bed availability ─────────────────────────────────────────
         wards = repository.get_wards()
         if wards:
@@ -591,6 +657,11 @@ def _run_gpt(text: str, lang: str, kiosk_id: str | None, is_emergency_hint: bool
                         for d in result["doctors"][:4]
                     ]
                     extra_data = {"doctors": result["doctors"]}
+
+            elif fn_name == "find_nurses":
+                result = _tool_find_nurses(args, lang)
+                intent = "nurse_search"
+                map_target = map_target or "wards"
 
             elif fn_name == "search_patient_appointments":
                 result = _tool_search_patients(args, lang)

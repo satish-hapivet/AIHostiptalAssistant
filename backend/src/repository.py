@@ -237,15 +237,28 @@ def get_appointments(
 def get_nurses(
     department_id: int | None = None,
     ward_id: int | None = None,
+    nurse_name: str | None = None,
+    shift: str | None = None,
 ) -> list[dict[str, Any]]:
     with get_session() as s:
-        q = s.query(Nurse, Department.name.label("dept_name"), Ward.name.label("ward_name"))
-        q = q.join(Department).join(Ward)
-        q = q.filter(Nurse.is_active == True)
+        # Explicit ON clauses to resolve the ambiguous multi-join
+        dept_alias = Department
+        ward_alias = Ward
+        q = (
+            s.query(Nurse, dept_alias.name.label("dept_name"), ward_alias.name.label("ward_name"))
+            .select_from(Nurse)
+            .join(dept_alias, Nurse.department_id == dept_alias.department_id)
+            .join(ward_alias, Nurse.ward_id == ward_alias.ward_id)
+            .filter(Nurse.is_active == True)
+        )
         if department_id:
             q = q.filter(Nurse.department_id == department_id)
         if ward_id:
             q = q.filter(Nurse.ward_id == ward_id)
+        if nurse_name:
+            q = q.filter(Nurse.name.ilike(f"%{nurse_name}%"))
+        if shift:
+            q = q.filter(Nurse.shift == shift)
         rows = q.order_by(Nurse.name).all()
         return [
             {

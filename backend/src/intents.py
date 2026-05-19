@@ -131,6 +131,15 @@ _APPOINTMENT_KEYWORDS = (
     "சந்திப்பு", "முன்பதிவு", "அப்பாயின்ட்மென்ட்", "புக் செய்",
 )
 
+# Nurse queries
+_NURSE_KEYWORDS = (
+    "nurse", "nurses", "nursing staff", "nursing",
+    "day shift", "night shift", "shift nurse",
+    "నర్స్", "నర్సులు", "నర్సింగ్",
+    "नर्स", "नर्सें", "नर्सिंग",
+    "செவிலியர்", "செவிலி",
+)
+
 # Patient / appointment search queries
 _PATIENT_KEYWORDS = (
     "patient", "patients", "show patient", "find patient", "search patient",
@@ -550,6 +559,82 @@ def _appointments_response(lang: str) -> dict[str, Any]:
     }
 
 
+def _nurse_response(text: str, lang: str) -> dict[str, Any]:
+    """Return nurse list filtered by name/shift extracted from the query."""
+    norm = _normalise(text)
+
+    # Detect shift filter
+    shift: str | None = None
+    if "day" in norm or "day shift" in norm:
+        shift = "Day"
+    elif "night" in norm or "night shift" in norm:
+        shift = "Night"
+
+    # Extract a possible nurse name (words that aren't stop words or trigger words)
+    stop_words = {
+        "show", "me", "the", "find", "search", "nurse", "nurses", "nursing",
+        "staff", "shift", "day", "night", "in", "hospital", "ward", "of",
+        "నర్స్", "నర్సులు", "నర్సింగ్",
+        "नर्स", "नर्सें", "नर्सिंग",
+        "செவிலியர்", "செவிலி",
+    }
+    tokens = [t for t in norm.split() if t not in stop_words and len(t) > 2]
+    name_query = " ".join(tokens).strip() or None
+
+    try:
+        nurses = repository.get_nurses(nurse_name=name_query, shift=shift)
+    except Exception:
+        nurses = []
+
+    if not nurses:
+        if name_query:
+            msgs = {
+                "en": f"No nurse found matching '{name_query}'. Please check the name or visit the ward counter.",
+                "te": f"'{name_query}' పేరుతో నర్స్ కనుగొనబడలేదు. వార్డ్ కౌంటర్‌ని సందర్శించండి.",
+                "hi": f"'{name_query}' नाम की नर्स नहीं मिली। वार्ड काउंटर पर जाएँ।",
+                "ta": f"'{name_query}' பெயரில் செவிலியர் இல்லை. வார்டு கவுண்டரை தொடர்பு கொள்ளவும்.",
+            }
+        else:
+            msgs = {
+                "en": "No nursing staff records found in the database.",
+                "te": "డేటాబేస్‌లో నర్సింగ్ స్టాఫ్ రికార్డులు కనుగొనబడలేదు.",
+                "hi": "डेटाबेस में नर्सिंग स्टाफ के रिकॉर्ड नहीं मिले।",
+                "ta": "தரவுத்தளத்தில் செவிலியர் பதிவுகள் இல்லை.",
+            }
+        return {
+            "reply": msgs.get(lang, msgs["en"]),
+            "intent": "nurse_search",
+            "options": _FOLLOW_UP.get(lang, _FOLLOW_UP["en"]),
+            "map_target": "wards",
+            "alert": False,
+            "data": {"nurses": []},
+        }
+
+    parts = []
+    for n in nurses[:6]:
+        line = f"{n['name']} ({n['qualification']}) — {n['ward_name']}, {n['department_name']}, {n['shift']} shift"
+        if n.get("phone_ext"):
+            line += f", Ext {n['phone_ext']}"
+        parts.append(line)
+    more = f" (+{len(nurses) - len(parts)} more)" if len(nurses) > len(parts) else ""
+
+    shift_label = f" ({shift} shift)" if shift else ""
+    msgs = {
+        "en": f"Nursing staff{shift_label}: {'; '.join(parts)}{more}.",
+        "te": f"నర్సింగ్ సిబ్బంది{shift_label}: {'; '.join(parts)}{more}.",
+        "hi": f"नर्सिंग स्टाफ{shift_label}: {'; '.join(parts)}{more}।",
+        "ta": f"செவிலியர் பணியாளர்கள்{shift_label}: {'; '.join(parts)}{more}.",
+    }
+    return {
+        "reply": msgs.get(lang, msgs["en"]),
+        "intent": "nurse_search",
+        "options": _FOLLOW_UP.get(lang, _FOLLOW_UP["en"]),
+        "map_target": "wards",
+        "alert": False,
+        "data": {"nurses": nurses},
+    }
+
+
 def _patient_response(text: str, lang: str) -> dict[str, Any]:
     """Search appointments by patient name extracted from the query."""
     norm = _normalise(text)
@@ -819,7 +904,11 @@ def route(text: str, lang: str = "en") -> dict[str, Any]:
     if any(_contains_keyword(norm, k) for k in _APPOINTMENT_KEYWORDS):
         return _appointments_response(lang)
 
-    # 4b. Patient record search ("show me patient Rajesh Kumar")
+    # 4b. Nurse staff queries ("show nurses", "day shift nurses", "find nurse Meena")
+    if any(_contains_keyword(norm, k) for k in _NURSE_KEYWORDS):
+        return _nurse_response(norm, lang)
+
+    # 4c. Patient record search ("show me patient Rajesh Kumar")
     if any(_contains_keyword(norm, k) for k in _PATIENT_KEYWORDS):
         return _patient_response(norm, lang)
 
